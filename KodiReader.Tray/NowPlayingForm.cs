@@ -194,19 +194,18 @@ internal sealed class NowPlayingForm : Form
     }
 
     // Shortened in the middle to keep the file name visible; the full path is in the tooltip.
-    // Paths Windows cannot open (e.g. smb:// or plugin://) are shown as plain text.
+    // The link always copies the suggested file name, even for paths Windows cannot open (e.g. plugin://).
     private void ShowFile(NowPlayingDto nowPlaying)
     {
         string file = nowPlaying.File;
-        bool isLink = FileOpener.CanOpen(file);
+        string displayText = file.Length > 0 ? TextEllipsis.FitMiddle(file, _file.Font, _file.ClientSize.Width - Dip(4)) : "–";
 
-        _file.Text = TextEllipsis.FitMiddle(file, _file.Font, _file.ClientSize.Width - Dip(4));
-        _file.LinkArea = isLink ? new LinkArea(0, _file.Text.Length) : new LinkArea(0, 0);
-        if (isLink)
-            _file.Links[0].LinkData = nowPlaying;
+        _file.Text = displayText;
+        _file.LinkArea = new LinkArea(0, displayText.Length);
+        _file.Links[0].LinkData = nowPlaying;
 
-        string hint = isLink ? $"{Environment.NewLine}Click to open it and copy \"{nowPlaying.SuggestedFileName}\"" : "";
-        _toolTip.SetToolTip(_file, file + hint);
+        string action = FileOpener.CanOpen(file) ? "open it and copy" : "copy";
+        _toolTip.SetToolTip(_file, $"{file}{Environment.NewLine}Click to {action} \"{nowPlaying.SuggestedFileName}\"");
     }
 
     // Copies the suggested file name first, so the clipboard is filled even if opening fails.
@@ -216,7 +215,8 @@ internal sealed class NowPlayingForm : Form
             return;
 
         CopyToClipboard(nowPlaying.SuggestedFileName);
-        OpenFile(nowPlaying.File);
+        if (FileOpener.CanOpen(nowPlaying.File))
+            OpenFile(nowPlaying.File);
         Hide();
     }
 
