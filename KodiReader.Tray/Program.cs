@@ -56,7 +56,7 @@ internal static class Program
     private static TrayApplicationContext CreateTrayContext(IConfiguration configuration)
     {
         var kodiSettings = configuration.GetSection("Kodi").Get<KodiSettings>() ?? new KodiSettings();
-        var nowPlayingService = new NowPlayingService(new KodiPlayerApi(kodiSettings));
+        var nowPlayingService = new NowPlayingService(new KodiPlayerApi(kodiSettings), new KodiLogReader(kodiSettings));
         return new TrayApplicationContext(nowPlayingService, new WindowsStartup(AppName));
     }
 }
